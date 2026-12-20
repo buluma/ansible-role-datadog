@@ -119,6 +119,34 @@
     state: present
   when: not ansible_check_mode
 
+- name: pkg-suse | Check and download 4F09D16B key # Work around due to SNI check for SLES11
+  when: ansible_facts['distribution_version']|int == 11
+  block:
+    - name: pkg-suse | Stat if 4F09D16B key (Expires 2033) RPM key already exists
+      ansible.builtin.stat:
+        path: /tmp/DATADOG_RPM_KEY_4F09D16B.public
+      register: agent_ddnewkey_4f09d16b
+    - name: pkg-suse | Download 4F09D16B key (Expires 2033) RPM key (SLES11)
+      ansible.builtin.get_url:
+        url: "{{ datadog_zypper_gpgkey_4f09d16b }}"
+        dest: /tmp/DATADOG_RPM_KEY_4F09D16B.public
+        mode: '600'
+      when: not agent_ddnewkey_4f09d16b.stat.exists
+
+- name: pkg-suse | Download 4F09D16B key (Expires 2033) RPM key
+  ansible.builtin.get_url:
+    url: "{{ datadog_zypper_gpgkey_4f09d16b }}"
+    dest: /tmp/DATADOG_RPM_KEY_4F09D16B.public
+    checksum: "sha256:{{ datadog_zypper_gpgkey_4f09d16b_sha256sum }}"
+    mode: '600'
+  when: ansible_facts['distribution_version']|int >= 12
+
+- name: pkg-suse | Import 4F09D16B key (Expires 2033) RPM key
+  ansible.builtin.rpm_key:
+    key: /tmp/DATADOG_RPM_KEY_4F09D16B.public
+    state: present
+  when: not ansible_check_mode
+
 # ansible don't allow repo_gpgcheck to be set, we have to create the repo file manually
 - name: pkg-suse | Install DataDog zypper repo
   ansible.builtin.template:
