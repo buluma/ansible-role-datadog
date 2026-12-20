@@ -60,6 +60,9 @@
     dest: "{{ agent_tempdir.path }}/{{ agent_key_fingerprint }}"
     force: true
     mode: '600'
+  register: agent_key_download
+  until: agent_key_download is succeeded
+  retries: "{{ datadog_apt_key_retries }}"
   when: agent_key_needs_import
   changed_when: false
 
